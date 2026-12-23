@@ -60,7 +60,7 @@ elif v == 'rear': look(152, 16, 2.6, (0, 0, .105), 85)
 elif v == 'front': look(0, 0, 5, (0, 0, .12), ortho=.82 * A if A > 1 else .82)
 elif v == 'side': look(90, 0, 5, (0, .01, .12), ortho=.82 * A)
 elif v == 'top': look(0, 90, 5, (0, .01, 0), ortho=.62 * A)
-elif v == 'exploded': explode(1); look(34, 22, 4.7, (0.02, 0, .15), 62)
+elif v == 'exploded': explode(1); look(34, 22, 4.7, (0.02, 0, .27), 60)
 elif v == 'motor': 
     for i, q in OB.items(): q.hide_render = q.hide_render or next(p for p in SPEC if p['id'] == i)['group'] not in ('motor', 'wheel')
     explode(1); look(52, 18, 2.6, (.06, 0, 0), 70)

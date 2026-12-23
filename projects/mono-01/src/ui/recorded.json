@@ -25,7 +25,7 @@
    "32 of 63 mm"
   ],
   [
-   "Energy at a steady 25 km/h, simulated",
+   "Energy at a steady 25 km/h, without inverter and iron losses",
    "8 Wh/km"
   ]
  ],
@@ -48,7 +48,7 @@
   ],
   [
    "Computing one simulated second, on the build server",
-   "3.2 ms"
+   "2.7 ms"
   ]
  ]
 }

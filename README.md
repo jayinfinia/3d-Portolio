@@ -7,7 +7,8 @@ A static site with interactive engineering projects.
 | `index.html`, `site/` | Homepage |
 | `sonora-01/` | Project page for SONORA-01, a playable synthesizer |
 | `projects/sonora-01/` | Its sound engine, 3D model, interface, tests and [notes](projects/sonora-01/docs/engineering.md) |
-| `projects/mono-01/` | Next project, planned |
+| `mono-01/` | Project page for MONO-01, a concept electric unicycle with a live balance simulation |
+| `projects/mono-01/` | Its Blender model scripts, simulation, 3D view, tests and [notes](projects/mono-01/docs/engineering.md) |
 
 ## Run it
 
@@ -16,8 +17,8 @@ Needs Node 22.18 or later.
 ```
 npm install
 npm run dev      # local site
-npm test         # sound engine tests
-npm run model    # rebuild the 3D model
+npm test         # sound engine and balance simulation tests
+npm run model    # rebuild the synthesizer's 3D model
 npm run build    # output in dist/
 ```
 
@@ -25,4 +26,4 @@ npm run build    # output in dist/
 
 `dist/` is plain files with relative links, so any static host works. On Vercel, import the repository and keep the Vite defaults. No domain is written into the code.
 
-Built with AI assistance (Claude). The synthesizer's sound engine is real; its hardware is a concept.
+Built with AI assistance (Claude). The synthesizer's sound engine is real; its hardware is a concept. The unicycle is a concept, and its simulation has not been checked against a real machine.

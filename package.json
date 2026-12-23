@@ -6,10 +6,12 @@
   "scripts": {
     "dev": "vite",
     "model": "node projects/sonora-01/tools/build-model.ts",
-    "test": "node --test projects/sonora-01/test/*.test.ts",
+    "test": "node --test projects/*/test/*.test.ts",
     "typecheck": "tsc",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "model:mono": "node projects/mono-01/tools/pack-model.ts",
+    "measure:mono": "node projects/mono-01/tools/measure.ts"
   },
   "engines": {
     "node": ">=22.18"

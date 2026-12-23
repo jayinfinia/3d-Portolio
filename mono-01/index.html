@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MONO-01, a self-balancing electric unicycle you can take apart</title>
+<meta name="description" content="A concept electric unicycle in 3D. Take it apart, inspect 52 parts, and ride a live balance simulation in your browser.">
+<meta name="theme-color" content="#02060c">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300..700&display=swap">
+<link rel="stylesheet" href="../projects/mono-01/src/ui/page.css">
+</head>
+<body class="asleep">
+<a class="skip" href="#ride">Skip to the simulation</a>
+<div id="view" aria-hidden="true"><img id="poster" src="../projects/mono-01/assets/poster.webp" alt=""></div>
+<header class="bar"><a href="../">Jihad El-Amin</a><nav aria-label="On this page"><a href="#machine">Machine</a><a href="#apart">Take apart</a><a href="#ride">Ride</a><a href="#how">How it works</a><a href="#results">Results</a></nav></header>
+
+<main>
+<section id="machine" class="hero">
+  <div class="copy"><h1>MONO-01</h1><p>An electric unicycle that balances itself. This one is a concept, but the physics keeping it upright is running right now.</p>
+  <div class="row"><button id="wake" class="btn main" type="button">Wake it up</button><a class="btn" href="#ride">Ride the simulation</a></div></div>
+  <div class="modes" role="group" aria-label="How the machine is drawn"><button type="button" data-mode="real" aria-pressed="true">Real</button><button type="button" data-mode="blue" aria-pressed="false">Blueprint</button><button type="button" id="fold" aria-pressed="false">Fold pedals</button></div>
+  <svg id="dims" aria-hidden="true"></svg>
+</section>
+
+<section id="apart" class="track" aria-label="Teardown">
+  <article data-step="shock"><h2>The wheel moves. The rider doesn’t.</h2><p>The axle slides on two steel rails per side. The springs carry the rider, and the dampers stop the bouncing.</p></article>
+  <article data-step="body"><h2>Panels first</h2><p>Four side panels, a deck and a handle, all held by screws you can reach. The heatsink stays out in the wind.</p></article>
+  <article data-step="battery"><h2>192 cells in two packs</h2><p>Each pack slides off sideways, around the suspension. They run in parallel, so one can fail and the machine can still slow down under power.</p></article>
+  <article data-step="power"><h2>From battery to three-phase</h2><p>Twenty-four switches turn direct current into the three currents the motor needs. The motion sensor sits beside them and tells them how much.</p></article>
+  <article data-step="motor"><h2>The motor is the wheel</h2><p>The copper coils stay still and pull on forty magnets inside the rim. No gears, no chain, nothing to slip.</p></article>
+  <article data-step="all"><h2>Every part has a job</h2><p>Click any part to pick it up. Keep scrolling to lay them all out.</p></article>
+</section>
+<section id="parts" class="tray" aria-label="All parts"><div class="hold"><h2>All 52 parts</h2><p class="hint">Click a part to pick it up. Left and right twins share a spot.</p><div id="cells"></div></div></section>
+
+<section id="ride" class="ride"><div class="hold">
+  <div class="top"><h2>Ride it</h2><p id="say" role="status">The rider is standing still. Give them a speed, or a shove.</p></div>
+  <div class="panel">
+    <div class="ctl"><label for="speed">Rider aims for <output id="speedO">0 km/h</output></label><input id="speed" type="range" min="0" max="60" step="1" value="0"></div>
+    <div class="ctl"><label for="hill">Hill <output id="hillO">flat</output></label><input id="hill" type="range" min="-10" max="15" step="1" value="0"></div>
+    <div class="ctl"><label for="lean">Hold a lean <output id="leanO">off</output></label><input id="lean" type="range" min="-10" max="14" step="0.5" value="0"></div>
+    <div class="row four"><button type="button" class="btn" id="pushB">Shove back</button><button type="button" class="btn" id="pushF">Shove forward</button><button type="button" class="btn" id="bump">Hit a bump</button><button type="button" class="btn" id="reset">Start over</button></div>
+    <fieldset class="seg"><legend>Tilt comes from</legend><label><input type="radio" name="est" value="fused" checked><span>Both sensors</span></label><label><input type="radio" name="est" value="gyro"><span>Gyro only</span></label><label><input type="radio" name="est" value="accel"><span>Accelerometer only</span></label></fieldset>
+    <dl id="tele"><div><dt>Speed</dt><dd id="tV">0</dd></div><div><dt>Tilt</dt><dd id="tP">0</dd></div><div><dt>Turn rate</dt><dd id="tR">0</dd></div><div><dt>Motor torque</dt><dd id="tT">0</dd></div><div><dt>Wheel speed</dt><dd id="tW">0</dd></div><div><dt>Battery</dt><dd id="tB">0</dd></div></dl>
+    <figure class="scope"><canvas id="scope" role="img" aria-label="Live traces of tilt and motor torque over the last six seconds"></canvas><figcaption><span class="k k1">Tilt</span><span class="k k2">What the controller thinks</span><span class="k k3">Target</span></figcaption></figure>
+  </div>
+  <p class="fine">Conceptual simulation. It has not been checked against a real machine and is not safe to ride on.</p>
+</div></section>
+</main>
+
+<div class="paper">
+<section id="how"><div class="wrap">
+  <h2>How it stays up</h2>
+  <p class="lead">A unicycle with a rider on top wants to fall over. When it tips forward, the motor drives the wheel forward to get back under the weight. Leaning on purpose is how you accelerate.</p>
+  <figure class="loop"><ol><li><b>Motion sensor</b><span>Turn rate and acceleration</span></li><li><b>Tilt estimate</b><span>Blends the two, removes the wheel’s own acceleration</span></li><li><b>Balance controller</b><span>Torque = 1000 × tilt error + 155 × turn rate</span></li><li><b>Inverter and motor</b><span>Limited by battery voltage and wheel speed</span></li><li><b>Machine and rider</b><span>An inverted pendulum on a wheel</span></li></ol><figcaption>One pass takes a millisecond. The last box moves the first, and that closes the loop.</figcaption></figure>
+  <div class="cols">
+    <figure><h3>Why it needs two sensors</h3><canvas id="figEst" role="img" aria-label="Tilt error over 20 seconds for three methods"></canvas><figcaption>Error in the tilt reading while the rider speeds up and brakes. The gyro drifts. The accelerometer mistakes speeding up for tilting. Blended, the error stays small. <span id="figEstN"></span></figcaption></figure>
+    <figure><h3>Why you can’t lean forever</h3><canvas id="figTq" role="img" aria-label="Available motor torque against speed for three battery levels"></canvas><figcaption>The spinning motor makes its own voltage, which pushes back against the battery. The faster you go, the less torque is left to catch you, and a low battery makes it worse. That is why the controller lifts the nose above 45 km/h.</figcaption></figure>
+  </div>
+  <div class="cols text">
+    <div><h3>The physics</h3><p>Wheel, machine and rider are three bodies joined at the axle and the pedals. Their equations of motion come from Lagrangian mechanics and are solved 1,000 times per simulated second with a fourth-order Runge–Kutta step. The suspension is a two-mass model with a springy tire that can leave the ground.</p></div>
+    <div><h3>The motor</h3><p>A three-phase model finds the most current the battery voltage can push at each speed. Current turns into torque at 0.93 N·m per amp. Braking puts charge back.</p></div>
+    <div><h3>The limits</h3><p>It moves in one plane, so it cannot steer or fall sideways. The tire never skids. The rider is a simple stand-in who leans to hold a speed. Real firmware has to handle all of that and sensor failures too.</p></div>
+  </div>
+</div></section>
+<section id="results"><div class="wrap">
+  <h2>What was measured</h2>
+  <p class="lead">These numbers come from running the code. The hardware figures on the parts are design targets, because this machine has never been built.</p>
+  <div class="cols">
+    <div><h3>Simulation</h3><table id="simT"></table></div>
+    <div><h3>This page</h3><table id="pageT"></table><p class="row"><button class="btn" id="bench" type="button">Test this device</button></p><p class="small" id="benchO">Runs for about six seconds and reports your frame rate.</p></div>
+  </div>
+  <h3 class="gap">How it was made</h3>
+  <p class="lead">Jihad El-Amin directed this project and built it with AI assistance (Claude). One JSON file holds every dimension, part and motion. A Python script turns it into a Blender model, checks that no parts collide through the full suspension travel and pedal fold, and exports it. The page and the simulation read the same file.</p>
+  <p class="row"><a class="btn" href="https://github.com/jayinfinia/3d-portolio/tree/main/projects/mono-01">Source code</a><a class="btn" href="https://github.com/jayinfinia/3d-portolio/blob/main/projects/mono-01/docs/engineering.md">Engineering notes</a><a class="btn" href="../">Back to the homepage</a></p>
+</div></section>
+</div>
+<aside id="card" class="card" hidden aria-live="polite"><button id="close" class="x" type="button" aria-label="Put the part back">×</button><h2 id="cN"></h2><p id="cW"></p><dl id="cS"></dl><p class="small">Design figures, not measurements.</p><div class="row"><button class="btn" id="prev" type="button">Previous</button><button class="btn" id="next" type="button">Next</button></div></aside>
+<script type="module" src="../projects/mono-01/src/ui/page.ts"></script>
+</body></html>

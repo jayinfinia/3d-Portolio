@@ -1,0 +1,14 @@
+{
+  "rows": [
+    ["Processor time to play 12 voices with effects", "2.8% of real time"],
+    ["Extra processor time per voice", "0.15% of real time"],
+    ["Voices before using half of one core", "About 330 (estimate from 1, 12 and 48 voices). The instrument stops at 12."],
+    ["False tones in a 1.66 kHz saw wave", "29.6 dB below the note. The plain version: 13.8 dB."],
+    ["Filter level at the cutoff, then one octave above", "-3.0 dB, then -24.3 dB"],
+    ["Step timing error of the pattern", "0 samples"],
+    ["3D model download", "789 KB, 89 named parts, 162,436 triangles"],
+    ["Frame rate and audio delay on phones and laptops", "Not recorded yet. Use the test above."]
+  ],
+  "note": "Processor figures come from an Intel Xeon server at 2.1 GHz running Node 22 at 48 kHz, on December 23, 2026. Your device will differ.",
+  "fixed": "With 23 fractional bits for stored values and 24 for coefficients, the error stayed 90 dB below the sound in the hardest of five tests. With 17 bits for both it was only 48 dB below, because low filter cutoffs need fine coefficients. No FPGA design exists yet."
+}

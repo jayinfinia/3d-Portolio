@@ -1,0 +1,54 @@
+{
+ "sim": [
+  [
+   "Largest tilt in 60 s standing still, with sensor noise",
+   "0.1°"
+  ],
+  [
+   "Shove of 420 N for 0.12 s: largest tilt",
+   "2.5°"
+  ],
+  [
+   "Time until tilt stays under 1°",
+   "0.8 s"
+  ],
+  [
+   "Typical tilt error, both sensors blended",
+   "0.10°"
+  ],
+  [
+   "Typical tilt error, accelerometer alone",
+   "5.8°"
+  ],
+  [
+   "Spring travel used by a 45 mm bump at 18 km/h",
+   "32 of 63 mm"
+  ],
+  [
+   "Energy at a steady 25 km/h, without inverter and iron losses",
+   "8 Wh/km"
+  ]
+ ],
+ "page": [
+  [
+   "Parts",
+   "52"
+  ],
+  [
+   "Triangles",
+   "513,000"
+  ],
+  [
+   "Compressed model and shading grid",
+   "2.8 MB"
+  ],
+  [
+   "Part collisions found at rest, full bump, full droop and through the pedal fold",
+   "0"
+  ],
+  [
+   "Computing one simulated second, on the build server",
+   "2.6 ms"
+  ]
+ ]
+}

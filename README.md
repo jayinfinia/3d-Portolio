@@ -19,6 +19,7 @@ npm install
 npm run dev      # local site
 npm test         # sound engine and balance simulation tests
 npm run model    # rebuild the synthesizer's 3D model
+python3 projects/sonora-01/tools/bake-ao.py    # then its baked shading (needs pip install trimesh embreex numpy)
 npm run build    # output in dist/
 ```
 

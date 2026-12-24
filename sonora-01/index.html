@@ -4,9 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SONORA-01, a playable synthesizer</title>
 <meta name="description" content="A 25-key synthesizer you can play in your browser and take apart, with custom real-time signal processing. By Jihad El-Amin.">
-<meta name="theme-color" content="#f1c7b2">
+<meta name="theme-color" content="#02060c">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300..700&display=swap">
 <link rel="stylesheet" href="../site/base.css"><link rel="stylesheet" href="../projects/sonora-01/src/ui/page.css">
 </head>
 <body>
@@ -14,7 +14,7 @@
 <main>
 <section id="play" class="show" aria-label="The instrument">
   <div class="pin" id="pin">
-    <img class="poster" src="../projects/sonora-01/assets/poster.webp" alt="SONORA-01, an ivory desktop synthesizer with walnut sides, ten knobs, a green display and 25 keys." width="1600" height="1000">
+    <img class="poster" src="../projects/sonora-01/assets/poster.webp" alt="SONORA-01, a desktop synthesizer with a dark blue metal deck, aluminium sides, ten knobs with lit rings, a display and 25 keys." width="1600" height="1000">
     <div id="host" class="host"></div>
     <header class="top"><a class="home" href="../">Jihad El-Amin</a><nav aria-label="On this page"><a href="#play">Play</a><a href="#apart">Take apart</a><a href="#how">How it works</a><a href="#results">Results</a></nav></header>
     <div class="intro" id="intro"><h1>SONORA-01</h1><p>A synthesizer you can play right here. Press the keys, turn the knobs, and your browser calculates every sound as you go.</p></div>
@@ -25,10 +25,11 @@
       <button class="btn fill" id="run" aria-pressed="false">Play pattern</button>
       <div class="seg" role="group" aria-label="Camera view"><button data-v="hero" aria-pressed="true">Angle</button><button data-v="play" aria-pressed="false">Top</button><button data-v="keys" aria-pressed="false">Keys</button><button data-v="panel" aria-pressed="false">Knobs</button></div>
       <button class="btn" id="more" aria-expanded="false" aria-controls="panel">All controls</button>
+      <button class="btn blueprint" aria-pressed="false">Blueprint</button>
       <a class="btn" href="#apart">Take it apart</a>
     </div>
     <p class="hint" id="hint">On a keyboard, play with <kbd>A</kbd> to <kbd>'</kbd>, and shift octaves with <kbd>Z</kbd> and <kbd>X</kbd>. Drag a knob up or down. Double-click it to reset.</p>
-    <div class="back" id="back" hidden><button class="btn fill" id="assemble">Put it back together</button><button class="btn" id="inspect">Inspect the parts</button></div>
+    <div class="back" id="back" hidden><button class="btn fill" id="assemble">Put it back together</button><button class="btn" id="inspect">Inspect the parts</button><button class="btn blueprint" aria-pressed="false">Blueprint</button></div>
     <section class="panel" id="panel" hidden aria-label="All sound controls"><div class="phead"><h3>All controls</h3><button class="x" id="panelX" aria-label="Close controls">×</button></div><div id="sliders"></div>
       <div class="save"><h4>Your sounds</h4><form id="saveForm"><label for="saveName">Name</label><div><input id="saveName" maxlength="24" autocomplete="off" required><button class="btn fill">Save</button></div></form><ul id="saved"></ul><p class="small">Saved in this browser only.</p></div>
       <div class="save"><h4>MIDI keyboard</h4><button class="btn" id="midi">Connect</button><p class="small" id="midiS" role="status"></p></div></section>

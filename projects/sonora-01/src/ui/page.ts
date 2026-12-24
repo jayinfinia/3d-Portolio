@@ -8,9 +8,9 @@ const engine = new Engine(), fig = new Figures(engine), pin = $('pin'), reduced 
 
 // --- Teardown captions, tied to scroll -------------------------------------------------------------------------
 const CAPS: [number, number, string, string][] = [
-  [.03, .22, 'The case opens from the sides', 'The walnut cheeks unbolt, then the front and rear panels slide off. Nothing is glued.'],
+  [.03, .22, 'The case opens from the sides', 'The aluminium cheeks unbolt, then the front and rear panels slide off. Nothing is glued.'],
   [.22, .43, 'Controls lift off their shafts', 'Knobs and button caps are only covers. The moving parts sit on the board below.'],
-  [.43, .62, 'The deck and display come up', 'The ivory deck has an opening for each control, so no wires run to it.'],
+  [.43, .62, 'The deck and display come up', 'The blue deck has an opening for each control, so no wires run to it.'],
   [.62, .82, 'Every key is a lever', 'Under the 25 keys, a rubber strip closes two contacts per key to sense how fast you play.'],
   [.82, 1.01, 'The electronics', 'The processor, clock and audio converter share the main board. Click any part to see what it does.'],
 ];
@@ -25,6 +25,7 @@ function onScroll() {
 let view: 'hero' | 'play' | 'keys' | 'panel' = 'hero', VIEWS: typeof import('../three/stage.ts').VIEWS; const V = (k: keyof typeof VIEWS) => VIEWS[k];
 function place(m: number) { if (!stage) return; const small = innerWidth < 900, h = innerHeight; stage.pxShift = small ? (pin.classList.contains('carded') ? h * .2 : (view === 'hero' ? -h * .02 : h * .05) * (1 - m) + h * .06 * m) : h * .045 * (1 - m); stage.pxRight = small ? 0 : innerWidth * ((!$('panel').hidden ? -.13 : view === 'hero' ? .07 : 0) * (1 - m) + (pin.classList.contains('carded') ? -.09 : .09) * m); stage.touch(); }
 function setView(v: typeof view) { view = v; pin.classList.toggle('close', v !== 'hero'); document.querySelectorAll<HTMLElement>('[data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); stage?.setView(V(v)); onScroll(); }
+document.querySelectorAll<HTMLElement>('.blueprint').forEach((b, _, all) => b.onclick = () => { if (!stage) return; const on = stage.blueprintTo < .5; stage.blueprintTo = on ? 1 : 0; all.forEach(q => q.setAttribute('aria-pressed', String(on))); stage.touch(); });
 document.querySelectorAll<HTMLElement>('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v as typeof view));
 
 // --- Part inspection -------------------------------------------------------------------------------------------

@@ -87,9 +87,9 @@ A quarter-car model: body on springs, wheel on a tire that can leave the ground.
 
 ## Model and page
 
-`model/build.py` creates 52 parts in Blender from Python, about 513,000 triangles. `tools/pack-model.ts` compresses them to 2.7 MB. Paint, wear, lighting and the headlight beam are written in shader code, so there are no image textures.
+`model/build.py` creates 52 parts in Blender from Python, about 513,000 triangles. `tools/pack-model.ts` compresses them to 2.7 MB. Paint, wear, water beads, lighting and the headlight beam are made in code (`projects/shared/studio`), so there are no image textures. `tools/bake-ao.py` measures how open each point of the assembled machine is to its surroundings and saves it as a 100 KB grid, `mono-01.ao`, which darkens the gaps. Run it again after any change to the model.
 
-The page draws only when something changes. If a device falls behind, it lowers the resolution, then turns shadows off. With reduced motion set, nothing turns or bobs by itself. Without WebGL, the page keeps a still picture, the text and the results.
+The page draws only when something changes. If a device falls behind, it lowers the resolution, then drops corner shading and focus blur, then floor reflections, then shadows, then lowers the resolution once more. With reduced motion set, nothing turns or bobs by itself. Without WebGL, the page keeps a still picture, the text and the results.
 
 ## Run it
 

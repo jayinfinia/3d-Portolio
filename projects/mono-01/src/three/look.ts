@@ -1,6 +1,6 @@
 /** What each MONO-01 material is made of. The shared studio (projects/shared/studio) turns these into surfaces. */
 import * as T from 'three';
-import { surface, surfaceUniforms, type Finish } from '../../../shared/studio/surface.ts';
+import { surface, surfaceUniforms, type Finish, type PerMaterial } from '../../../shared/studio/surface.ts';
 const FINISH: Record<string, Finish> = {
   alu: { c: 0x9aa1a9, m: 1, r: .30, grain: .16, bump: .07, brush: .10, scratch: .8, wet: .2, dust: .8 }, panel: { c: 0x343a42, m: 1, r: .33, coat: .25, grain: .10, bump: .10, wear: 1, scratch: 1, wet: 1, dust: .9 },
   blue: { c: 0x061c40, m: 1, r: .34, coat: .9, wear: 1, flake: .10, scratch: .8, wet: 1, dust: .7 }, insert: { c: 0x051a3e, m: 1, r: .36, coat: 1, wear: .9, flake: .09, scratch: .28, wet: 1, dust: .8 },
@@ -12,8 +12,9 @@ const FINISH: Record<string, Finish> = {
 };
 export class Palette {
   readonly u = surfaceUniforms(); private made = new Map<string, T.MeshPhysicalMaterial>(); all: T.MeshPhysicalMaterial[] = [];
-  get(name: string, ps: T.Vector3 | null = null) {
-    const k = name + (ps ? ps.toArray().join() : ''); let m = this.made.get(k); if (m) return m; m = surface(name, FINISH[name] ?? FINISH.steel, this.u, ps ?? undefined); m.emissiveIntensity = 0;
+  /** One material per part, because three.js does not re-send a shared material's own values between two meshes. They all use the same few shaders. */
+  get(name: string, part: string, home: T.Vector3, ps: T.Vector3 | null = null) {
+    const k = [name, part, ...home.toArray(), ...(ps?.toArray() ?? [])].join(); let m = this.made.get(k); if (m) return m; m = surface(name, FINISH[name] ?? FINISH.steel, this.u, ps ?? undefined); m.emissiveIntensity = 0; (m.userData.sh as PerMaterial).home.value.copy(home);
     if (name === 'lens') { m.transparent = true; m.opacity = .16; m.depthWrite = false; } if (name === 'lamp') m.emissive.set(0xe6f1ff); if (name === 'tail') m.emissive.set(0xff1a0c); this.made.set(k, m); this.all.push(m); return m;
   }
   /** Blueprint look: every surface turns into light on dark, and the inside shows through. */

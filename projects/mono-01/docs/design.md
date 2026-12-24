@@ -35,7 +35,7 @@ The machine is about 695 mm tall from the ground to the top of the handle, and 4
 
 ## Look
 
-Deep blue paint, bare and anodized aluminum, black rubber, and copper only where there is copper or spring steel. Edges carry shader-generated wear where hands and boots would rub. The studio is dark, with cool light from behind and one visible beam from the headlight.
+Deep blue paint, bare and anodized aluminum, black rubber, and copper only where there is copper or spring steel. Edges carry shader-generated wear where hands and boots would rub. The studio is nearly black, with narrow strip lights, damp asphalt and one visible beam from the headlight. Water beads, fine scratches, dust and printed labels give the surfaces scale, and gaps between parts fall into real shadow.
 
 The style takes cues from a video by chase_ai_: a dark blue studio, a sleeping machine you wake, a grid of parts and a line-drawing mode. The machine itself is an original design.
 

@@ -39,8 +39,8 @@
    "513,000"
   ],
   [
-   "Compressed model",
-   "2.7 MB"
+   "Compressed model and shading grid",
+   "2.8 MB"
   ],
   [
    "Part collisions found at rest, full bump, full droop and through the pedal fold",
@@ -48,7 +48,7 @@
   ],
   [
    "Computing one simulated second, on the build server",
-   "2.7 ms"
+   "2.6 ms"
   ]
  ]
 }

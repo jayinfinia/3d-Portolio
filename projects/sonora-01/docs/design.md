@@ -4,8 +4,8 @@
 
 | | A. Sloped console (chosen) | B. Flat slab | C. Upright display |
 |---|---|---|---|
-| Idea | Keys in front, controls on a deck raked 8 degrees, walnut cheeks that set the slope | One flat aluminium plate, controls in a column left of the keys | Low keyboard with a hinged display standing behind it |
-| Look | Warm, reads at once as an instrument | Clean, but close to several products on sale | Striking, but top heavy |
+| Idea | Keys in front, controls on a deck raked 8 degrees, aluminium cheeks that set the slope | One flat aluminium plate, controls in a column left of the keys | Low keyboard with a hinged display standing behind it |
+| Look | Reads at once as an instrument | Clean, but close to several products on sale | Striking, but top heavy |
 | Engineering | Deck height leaves room for two stacked boards. Cheeks give an honest first step for the teardown | Little depth for boards and sockets | Needs a hinge and a moving cable |
 | Playing on screen | Keys and knobs both face the camera | Knobs hide behind the hand and the keys get narrower | The display hides detail when seen from above |
 | Modeling effort | Medium | Low | High |
@@ -39,7 +39,8 @@ Millimetres. X is right, Y is up, Z is toward the player. `src/model/spec.ts` is
 - Each part is a named node. The node's origin is its animation pivot: the hinge line for keys, the shaft for knobs.
 - Each node's glTF extras hold `id`, `name`, `group`, `explode` (the move in metres) and `stage` (when it moves, from 0 to 1).
 - `src/model/parts.ts` is the parts list, with each part's function and illustrative spec. The build fails if a part is in the list but not in the model.
-- Wood grain, brushed metal, panel print and circuit traces are drawn in the browser at start-up, so the download has no image textures.
+- The file carries only material names. `src/three/look.ts` says what each one is, and `projects/shared/studio` turns that into worn metal, plastic and light, shared with MONO-01. Panel print and circuit traces are drawn in the browser at start-up, so the download has no image textures.
+- `tools/bake-ao.py` works out how much of the room each point around the closed case can see, and writes `public/models/sonora-01.ao` (27 KB). The page uses it to darken gaps. Run it after `npm run model`.
 
 3D Builds was considered. It makes separate named parts, but its listed exports are STEP, STL and 3MF. This project needs glTF with pivots and custom data, so building directly avoided a conversion step.
 
@@ -51,15 +52,15 @@ Specs are illustrative. No hardware was built.
 |---|---|---|---|
 | Base plate | 1 | Enclosure | 2.5 mm folded aluminium, vented |
 | Feet | 1 | Enclosure | Silicone, 14 mm |
-| Left side cheek | 1 | Enclosure | Walnut, 10 mm |
-| Right side cheek | 1 | Enclosure | Walnut, 10 mm |
+| Left side cheek | 1 | Enclosure | Milled aluminium frame with an anodized inset, 10 mm |
+| Right side cheek | 1 | Enclosure | Milled aluminium frame with an anodized inset, 10 mm |
 | Left bolts | 1 | Enclosure |  |
 | Right bolts | 1 | Enclosure |  |
-| Front panel | 1 | Enclosure | Ivory powder coat on aluminium |
-| Rear panel | 1 | Enclosure | 2.4 mm brushed aluminium |
+| Front panel | 1 | Enclosure | Blue anodized aluminium |
+| Rear panel | 1 | Enclosure | 2.4 mm black anodized aluminium |
 | Rear screws | 1 | Enclosure |  |
 | Trim bar | 1 | Enclosure | Brushed aluminium |
-| Control deck | 1 | Enclosure | 2.5 mm aluminium, ivory finish |
+| Control deck | 1 | Enclosure | 2.5 mm brushed aluminium, blue anodized |
 | Panel print | 1 | Enclosure |  |
 | Display window | 1 | Display | Tinted glass, 1 mm |
 | Waveform display | 1 | Display | 96 x 50 mm OLED style panel |
@@ -67,7 +68,7 @@ Specs are illustrative. No hardware was built.
 | Control board | 1 | Electronics | 4 layer PCB, 318 x 96 mm |
 | Potentiometers | 1 | Electronics | 10 k linear, 270° travel |
 | Tactile switches | 1 | Electronics | 21 switches in a scan matrix |
-| Ribbon cable | 1 | Electronics | 24 way flat flex |
+| Ribbon cable | 1 | Electronics | 24 way ribbon |
 | Keybed frame | 1 | Keybed | 1.5 mm steel |
 | Key contact board | 1 | Keybed | 25 keys, 50 contacts |
 | Contact strip | 1 | Keybed | Silicone, carbon pads |
@@ -82,16 +83,16 @@ Specs are illustrative. No hardware was built.
 | Decoupling parts | 1 | Electronics |  |
 | Sockets | 1 | Electronics | 3 x 6.35 mm, 1 x 3.5 mm, USB-C |
 | Speaker | 1 | Electronics | 64 mm, 4 ohm, 3 W |
-| Cutoff knob | 1 | Control deck | Fluted aluminium insert, 270° travel |
-| Resonance knob | 1 | Control deck | Fluted aluminium insert, 270° travel |
-| LFO knob | 1 | Control deck | Fluted aluminium insert, 270° travel |
-| Detune knob | 1 | Control deck | Fluted aluminium insert, 270° travel |
-| Volume knob | 1 | Control deck | Fluted aluminium insert, 270° travel |
-| Attack knob | 1 | Control deck | Fluted aluminium insert, 270° travel |
-| Decay knob | 1 | Control deck | Fluted aluminium insert, 270° travel |
-| Sustain knob | 1 | Control deck | Fluted aluminium insert, 270° travel |
-| Release knob | 1 | Control deck | Fluted aluminium insert, 270° travel |
-| Reverb knob | 1 | Control deck | Fluted aluminium insert, 270° travel |
+| Cutoff knob | 1 | Control deck | Knurled black body, turned aluminium top, 270° travel |
+| Resonance knob | 1 | Control deck | Knurled black body, turned aluminium top, 270° travel |
+| LFO knob | 1 | Control deck | Knurled black body, turned aluminium top, 270° travel |
+| Detune knob | 1 | Control deck | Knurled black body, turned aluminium top, 270° travel |
+| Volume knob | 1 | Control deck | Knurled black body, turned aluminium top, 270° travel |
+| Attack knob | 1 | Control deck | Knurled black body, turned aluminium top, 270° travel |
+| Decay knob | 1 | Control deck | Knurled black body, turned aluminium top, 270° travel |
+| Sustain knob | 1 | Control deck | Knurled black body, turned aluminium top, 270° travel |
+| Release knob | 1 | Control deck | Knurled black body, turned aluminium top, 270° travel |
+| Reverb knob | 1 | Control deck | Knurled black body, turned aluminium top, 270° travel |
 | Sine button | 1 | Control deck | Lit switch cap |
 | Triangle button | 1 | Control deck | Lit switch cap |
 | Saw button | 1 | Control deck | Lit switch cap |

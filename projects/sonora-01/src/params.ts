@@ -59,7 +59,7 @@ const steps = (s: string): Step[] => s.trim().split(/\s+/).map(t => ({ on: !t.st
 
 export interface Preset { name: string; patch: Partial<Patch>; seq: Step[] }
 export const PRESETS: Preset[] = [
-  { name: 'Peach Keys', patch: {}, seq: steps('48 .48 55 .55 60 .60 63 .63 62 .62 58 .58 55 .55 58 .58') },
+  { name: 'Slate Keys', patch: {}, seq: steps('48 .48 55 .55 60 .60 63 .63 62 .62 58 .58 55 .55 58 .58') },
   { name: 'Slow Bloom', patch: { wave: 2, wave2: 1, mix: .55, detune: 12, cutoff: 900, reso: .12, envAmt: .3, attack: .9, decay: 2, sustain: .8, release: 2.4, lfoRate: .18, lfoDepth: .22, space: .55, delayMix: .15 }, seq: steps('48 .48 .48 .48 55 .55 .55 .55 60 .60 .60 .60 58 .58 .58 .58') },
   { name: 'Glass Pluck', patch: { wave: 1, wave2: 0, mix: .5, detune: 3, cutoff: 1400, reso: .3, envAmt: .55, attack: .002, decay: .32, sustain: 0, release: .5, lfoDepth: 0, delayMix: .32, delayTime: .31, delayFb: .45, space: .35 }, seq: steps('60 63 67 .67 70 67 63 .63 58 62 65 .65 70 65 62 .62') },
   { name: 'Rubber Bass', patch: { wave: 3, wave2: 2, mix: .45, detune: 5, cutoff: 260, reso: .42, envAmt: .5, attack: .003, decay: .24, sustain: .25, release: .12, lfoDepth: 0, delayMix: 0, space: .05, tempo: 112 }, seq: steps('48 .48 48 60 .48 48 .48 51 53 .53 53 .53 55 .55 58 .58') },

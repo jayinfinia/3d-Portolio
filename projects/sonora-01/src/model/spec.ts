@@ -36,3 +36,9 @@ export const KNOBS = [
 export const WAVE_BUTTONS = [0, 1, 2, 3].map(i => ({ id: `wave_${i}`, wave: i, u: -30, v: -34.5 + i * 14 }));
 export const PLAY_BUTTON = { id: 'play', u: -152, v: 40 };
 export const STEP_BUTTONS = Array.from({ length: 16 }, (_, i) => ({ id: `step_${String(i).padStart(2, '0')}`, i, u: -132 + i * 18.9, v: 40 }));
+/** Lamps around each knob: eleven light pipes over the 270 degree travel. */
+export const LAMPS = 11; export const lampAngle = (i: number) => (-135 + i * 27 - 90) * Math.PI / 180; export const lampRadius = (r: number) => r + 3.1;
+/** Panel screws on the control deck, clear of every control. */
+export const DECK_SCREWS: [number, number][] = [[-162, -51.5], [-49.5, -51.8], [22, -51.8], [92, -51.8], [162, -51.5], [-162, 51.5], [-36, 51.8], [92, 51.8], [162, 51.5]];
+/** Rear sockets: position, hole radius and printed label. */
+export const SOCKETS = [{ x: 62, r: 5.4, label: 'PHONES' }, { x: 88, r: 5.4, label: 'RIGHT' }, { x: 114, r: 5.4, label: 'LEFT' }, { x: 24, r: 3.6, label: 'MIDI' }]; export const USB_X = -8;

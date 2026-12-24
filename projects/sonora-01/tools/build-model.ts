@@ -8,20 +8,14 @@ import { WebIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, weld, meshopt, prune } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
-import { D, KEYS, KNOBS, PLAY_BUTTON, STEP_BUTTONS, WAVE_BUTTONS } from '../src/model/spec.ts';
+import { D, DECK_SCREWS, KEYS, KNOBS, LAMPS, PLAY_BUTTON, SOCKETS, STEP_BUTTONS, USB_X, WAVE_BUTTONS, lampAngle, lampRadius } from '../src/model/spec.ts';
 import { PARTS } from '../src/model/parts.ts';
 
 (globalThis as any).FileReader ??= class { result: any; onloadend?: () => void; async readAsArrayBuffer(b: Blob) { this.result = await b.arrayBuffer(); this.onloadend?.(); } };
 
-const mat = (name: string, color: number, roughness: number, metalness = 0, extra = {}) => Object.assign(new T.MeshStandardMaterial({ color, roughness, metalness, ...extra }), { name });
-const M = {
-  ivory: mat('ivory', 0xe9ddc9, .5), walnut: mat('walnut', 0x6d452e, .52), alu: mat('alu', 0xd3cec6, .36, 1), graphite: mat('graphite', 0x343233, .5, .1),
-  rose: mat('rose', 0xb47a73, .5), keyWhite: mat('keyWhite', 0xf5f0e6, .28), keyBlack: mat('keyBlack', 0x262324, .36), pcb: mat('pcb', 0x1f4030, .5),
-  copper: mat('copper', 0xc77643, .3, 1), gold: mat('gold', 0xd9ae5c, .32, 1), chip: mat('chip', 0x1a1a1c, .55), steel: mat('steel', 0x9b9893, .35, 1),
-  rubber: mat('rubber', 0x2b2929, .85), silicone: mat('silicone', 0xbd8f87, .7), button: mat('button', 0xd8cab4, .45), white: mat('white', 0xe9e4da, .6),
-  glass: mat('glass', 0x10140e, .06, 0, { transparent: true, opacity: .1 }), screen: mat('screen', 0x20261a, .4), print: mat('print', 0xffffff, .8, 0, { transparent: true }),
-  boardTop: mat('boardTop', 0x1f4030, .45), cone: mat('cone', 0x3a3634, .8),
-};
+/** Only names travel in the file. The page gives each one its color and finish in src/three/look.ts. Roughness differs only so that identical materials are not merged. */
+const names_ = ['frame', 'alu', 'cap', 'copperCap', 'deck', 'blue', 'graphite', 'knob', 'keyWhite', 'keyBlack', 'button', 'buttonAlt', 'steel', 'chrome', 'copper', 'gold', 'rubber', 'felt', 'pcb', 'boardTop', 'chip', 'silicone', 'white', 'cable', 'cone', 'film', 'glass', 'pipe', 'print', 'printRear', 'screen'] as const;
+const M = Object.fromEntries(names_.map((n, i) => [n, Object.assign(new T.MeshStandardMaterial({ roughness: (i + 1) / 40 }), { name: n })])) as Record<(typeof names_)[number], T.MeshStandardMaterial>;
 type Mat = keyof typeof M; type G = T.BufferGeometry; type Bit = [Mat, G];
 /** Smooths bevels but keeps large flat faces perfectly flat, so thin triangles around holes do not shade as dents. */
 function toCreasedNormals(geo: G, angle: number) {
@@ -29,7 +23,7 @@ function toCreasedNormals(geo: G, angle: number) {
   for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2); f.subVectors(b, a).cross(c.sub(a)).normalize(); if (Math.max(Math.abs(f.x), Math.abs(f.y), Math.abs(f.z)) > .9995) for (let k = 0; k < 3; k++) n.setXYZ(i + k, f.x, f.y, f.z); }
   return g;
 }
-const KEEP_UV = new Set<Mat>(['walnut', 'alu', 'screen', 'print', 'boardTop']);
+const KEEP_UV = new Set<Mat>(['screen', 'print', 'printRear', 'boardTop']);
 const at = (g: G, x = 0, y = 0, z = 0) => g.translate(x, y, z);
 const box = (w: number, h: number, d: number, r = .6, x = 0, y = 0, z = 0, seg = 2) => at(new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), x, y, z);
 const cyl = (r: number, h: number, x = 0, y = 0, z = 0, n = 24) => at(new T.CylinderGeometry(r, r, h, n), x, y, z);
@@ -54,22 +48,22 @@ function roundPoly(pts: [number, number][], r: number) {
     const s1 = p.clone().add(a.clone().sub(p).setLength(q)), s2 = p.clone().add(b.clone().sub(p).setLength(q)); i ? s.lineTo(s1.x, s1.y) : s.moveTo(s1.x, s1.y); s.quadraticCurveTo(p.x, p.y, s2.x, s2.y); });
   s.closePath(); return s;
 }
-function boxUv(g: G, scale = 100) {
-  const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2);
-  for (let i = 0; i < p.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
-    const [u, v] = ax > ay && ax > az ? [p.getZ(i), p.getY(i)] : ay > az ? [p.getX(i), p.getZ(i)] : [p.getX(i), p.getY(i)]; uv[i * 2] = u / scale; uv[i * 2 + 1] = v / scale; }
-  g.setAttribute('uv', new T.BufferAttribute(uv, 2)); return g;
+/** A cap screw with a real hexagon socket. Its axis is Y, the head sits on y = 0. */
+function screw(r: number, h = r * .62, hex = r * .52): G {
+  const s = new T.Shape(); s.absarc(0, 0, r, 0, Math.PI * 2, false); const q = new T.Path(); for (let i = 0; i <= 6; i++) { const a = -i / 6 * Math.PI * 2; i ? q.lineTo(Math.cos(a) * hex, Math.sin(a) * hex) : q.moveTo(hex, 0); } s.holes.push(q);
+  return mergeGeometries([plate(s, h, Math.min(.35, h * .3), 9).translate(0, h, 0), new T.CircleGeometry(hex * 1.05, 6).toNonIndexed().rotateX(-Math.PI / 2).translate(0, h * .22, 0)])!;
 }
-
-const root = new T.Group(); root.name = 'sonora_01'; const MM = .001; let tris = 0;
-/** Adds a named part. Geometry is in the part's own axes, whose origin is the animation pivot. */
+/** Mirroring reverses triangle order; this puts it back. */
+function flip(g: G) { for (const t of Object.values(g.attributes) as T.BufferAttribute[]) for (let i = 0; i < t.count; i += 3) for (let k = 0; k < t.itemSize; k++) { const q = t.getComponent(i + 1, k); t.setComponent(i + 1, k, t.getComponent(i + 2, k)); t.setComponent(i + 2, k, q); } }
+const root = new T.Group(); root.name = 'sonora_01'; const MM = .001; let tris = 0; const solid: Float32Array[] = [];
+/** Adds a named part. Its origin is the animation pivot. Deck parts are tilted here, so every node stays unrotated. */
 function part(id: string, pos: [number, number, number], rotX: number, bits: Bit[]) {
   const info = PARTS[id]; if (!info) throw new Error('No parts-list entry for ' + id);
-  const g = new T.Group(); g.name = id; g.position.set(...pos).multiplyScalar(MM); g.rotation.x = rotX;
+  const g = new T.Group(); g.name = id; g.position.set(...pos).multiplyScalar(MM);
   g.userData = { id, name: info.name, group: info.group, explode: info.explode.map(v => v * MM), stage: info.stage };
   const by = new Map<Mat, G[]>();
-  for (const [m, geo] of bits) { let q = geo.index ? geo.toNonIndexed() : geo; if (!KEEP_UV.has(m)) q.deleteAttribute('uv'); else if (m === 'walnut' || m === 'alu') boxUv(q); by.set(m, [...(by.get(m) ?? []), q]); }
-  for (const [m, list] of by) { const geo = mergeGeometries(list)!; geo.scale(MM, MM, MM); tris += geo.attributes.position.count / 3; const mesh = new T.Mesh(geo, M[m]); mesh.name = `${id}__${m}`; g.add(mesh); }
+  for (const [m, geo] of bits) { let q = geo.index ? geo.toNonIndexed() : geo; if (!KEEP_UV.has(m)) q.deleteAttribute('uv'); by.set(m, [...(by.get(m) ?? []), q]); }
+  for (const [m, list] of by) { const geo = mergeGeometries(list)!; geo.rotateX(rotX).scale(MM, MM, MM); if (!/^(print|glass|screen)/.test(m)) { const w = geo.clone().translate(pos[0] * MM, pos[1] * MM, pos[2] * MM); solid.push(new Float32Array(w.attributes.position.array)); } tris += geo.attributes.position.count / 3; const mesh = new T.Mesh(geo, M[m]); mesh.name = `${id}__${m}`; g.add(mesh); }
   root.add(g);
 }
 const O: [number, number, number] = [0, 0, 0];
@@ -77,25 +71,32 @@ const O: [number, number, number] = [0, 0, 0];
 // --- Enclosure -------------------------------------------------------------------------------------------------
 { const s = rrect(D.width - .6, 211, 3); for (let i = -4; i <= 4; i++) s.holes.push(rrect(3, 40 - Math.abs(i) * 5, 1.5, -115 + i * 7, -58, T.Path));
   const st: Bit[] = [-60, 50, 160].flatMap(x => [-96, -20].map(z => ['gold', cyl(2.4, 8.7, x, 6.85, z, 6)] as Bit));
-  part('base_plate', O, 0, [['alu', plate(s, 2.5, .5).translate(0, 2.5, 0)], ['alu', box(1.4, 18, 205, .5, -165.6, 11, 0)], ['alu', box(1.4, 18, 205, .5, 165.6, 11, 0)], ...st]); }
+  part('base_plate', O, 0, [['graphite', plate(s, 2.5, .5).translate(0, 2.5, 0)], ['graphite', box(1.4, 18, 205, .5, -165.6, 11, 0)], ['graphite', box(1.4, 18, 205, .5, 165.6, 11, 0)], ...st]); }
 part('feet', O, 0, [-140, 140].flatMap(x => [-88, 88].map(z => ['rubber', at(lathe([[0, -4], [6.2, -4], [7, -3.2], [7, 0], [0, 0]], 28), x, 0, z)] as Bit)));
-const cheekShape = roundPoly([[-108.5, .4], [108.5, .4], [108.5, 24], [101, 31], [17, 34.5], [6, 38], [-105, 54], [-108.5, 52]], 6);
-for (const [side, x] of [['left', -177.4], ['right', 167.4]] as const) {
-  const g = new T.ExtrudeGeometry(cheekShape, { depth: D.cheek - 3, bevelEnabled: true, bevelSize: 1.5, bevelOffset: -1.5, bevelThickness: 1.5, bevelSegments: 3, curveSegments: 8 }).translate(0, 0, 1.5);
-  g.rotateY(-Math.PI / 2).translate(D.cheek, 0, 0); // profile (z, y) becomes a side panel
-  part(`cheek_${side}`, [x, 0, 0], 0, [['walnut', toCreasedNormals(g, .5)]]);
-  const sx = side === 'left' ? -177.4 : 177.4, dir = side === 'left' ? -1 : 1;
-  part(`bolts_${side}`, O, 0, [[-84, 24], [84, 14]].map(([z, y]) => ['steel', at(lathe([[0, -.5], [1.7, -.5], [1.9, .6], [3.3, .6], [3.7, .2], [3.7, -1], [0, -1]], 24).rotateZ(-dir * Math.PI / 2), sx, y, z)] as Bit));
+// Side cheeks: a milled aluminium frame around an anodized blue inset, with a shadow gap between them.
+const cheekPts: [number, number][] = [[-108.5, .4], [108.5, .4], [108.5, 24], [101, 31], [17, 34.5], [6, 38], [-105, 54], [-108.5, 52]];
+const insetPts: [number, number][] = [[-101.5, 7], [101.5, 7], [101.5, 20.5], [98, 24.4], [15.4, 27.9], [3.6, 31.6], [-101.5, 46.6]];
+const grow = (pts: [number, number][], d: number): [number, number][] => { const c = [-10, 22]; return pts.map(([x, y]) => [x + Math.sign(x - c[0]) * d, y + Math.sign(y - c[1]) * d]); };
+const side = (sh: T.Shape, depth: number, b: number, seg = 3) => toCreasedNormals(new T.ExtrudeGeometry(sh, { depth: depth - 2 * b, bevelEnabled: true, bevelSize: b, bevelOffset: -b, bevelThickness: b, bevelSegments: seg, curveSegments: 9 }).translate(0, 0, b).rotateY(-Math.PI / 2), .5);
+const CHEEK_BOLTS: [number, number][] = [[-105, 8], [-105, 45], [-50, 42.9], [60, 29.4], [105, 21], [105, 8], [20, 3.7], [-45, 3.7]];
+for (const [name, dir] of [['left', -1], ['right', 1]] as const) {
+  // Built with the outer face toward -X, then turned around for the right side.
+  const ring = roundPoly(cheekPts, 6), h = roundPoly(grow(insetPts, .55), 5); ring.holes.push(new T.Path(h.getPoints(9).reverse()));
+  const bits: Bit[] = [['frame', side(ring, 6.4, 1.5, 4).translate(6.4 - 10, 0, 0)], ['frame', side(roundPoly(cheekPts, 6), 4, .5, 1).translate(0, 0, 0)], ['blue', side(roundPoly(insetPts, 4.6), 5, .7).translate(5 - 9.1, 0, 0)]];
+  for (let i = 0; i < 9; i++) bits.push(['graphite', box(.5, 15, 2.2, .24, -9.15, 24, -78 + i * 5.2)]);
+  for (const [, g] of bits) if (dir > 0) { g.scale(-1, 1, 1); flip(g); }
+  part(`cheek_${name}`, [dir * 167.4, 0, 0], 0, bits);
+  part(`bolts_${name}`, O, 0, CHEEK_BOLTS.map(([z, y]) => ['steel', at(screw(2.15, 1.5).rotateZ(-dir * Math.PI / 2), dir * 177.3, y, z)] as Bit));
 }
-part('front_panel', [0, 0, 105.8], 0, [['ivory', box(D.width - .6, 18, 2.4, .8, 0, 11.9, 0)], ['rose', box(26, 2, .8, .3, -148, 11.9, 1.1)]]);
-const JX = [{ x: 62, r: 5.4 }, { x: 88, r: 5.4 }, { x: 114, r: 5.4 }, { x: 24, r: 3.6 }];
+part('front_panel', [0, 0, 105.8], 0, [['blue', box(D.width - .6, 18, 2.4, .8, 0, 11.9, 0, 3)], ['frame', box(D.width - .6, 1.6, 2.9, .5, 0, 4.6, .1)], ['copper', box(30, 3, .9, .4, -146, 12.4, 1.2, 3)], ...[-161, -60, 60, 161].map(x => ['steel', at(screw(1.7, 1).rotateX(Math.PI / 2), x, 17.4, 1.1)] as Bit)]);
+const JX = SOCKETS;
 { const s = rrect(D.width - .6, 46, 1.2, 0, -26); for (const j of JX) s.holes.push(hole(j.r, j.x, -19)); s.holes.push(rrect(10, 4.2, 2, -8, -17, T.Path));
   const g = plate(s, 2.4, .5).rotateX(Math.PI / 2).rotateZ(0); // stand it up: top face points forward
-  g.rotateY(Math.PI).scale(-1, 1, 1); const p = g.attributes.position; for (let i = 0; i < p.count; i += 3) for (const a of ['position', 'normal']) { const t = g.attributes[a] as T.BufferAttribute; for (let k = 0; k < 3; k++) { const q = t.getComponent(i + 1, k); t.setComponent(i + 1, k, t.getComponent(i + 2, k)); t.setComponent(i + 2, k, q); } }
+  g.rotateY(Math.PI).scale(-1, 1, 1); flip(g);
   const rings: Bit[] = JX.map(j => ['steel', at(lathe([[j.r - .4, 0], [j.r + 1.8, 0], [j.r + 2.2, .5], [j.r + 2.2, 1.6], [j.r - .4, 1.6], [j.r - .4, 0]], 6).rotateX(-Math.PI / 2), j.x, 19, -1.2)]);
-  g.computeBoundingBox(); const b = g.boundingBox!; g.translate(0, 3 - b.min.y, -b.min.z - 1.2); part('rear_panel', [0, 0, -105.9], 0, [['alu', g], ...rings]); }
-part('rear_screws', O, 0, [-158, -52, 146].flatMap(x => [8, 44].map(y => ['steel', at(lathe([[0, .3], [1, .3], [1.2, 1.1], [2.3, 1.1], [2.7, .6], [2.7, 0], [0, 0]], 20).rotateX(-Math.PI / 2), x, y, -107.1)] as Bit)));
-part('trim_bar', O, 0, [['alu', box(D.width - .6, 6.6, 4.4, 1, 0, 32.2, 10.4, 3)]]);
+  g.computeBoundingBox(); const b = g.boundingBox!; g.translate(0, 3 - b.min.y, -b.min.z - 1.2); part('rear_panel', [0, 0, -105.9], 0, [['graphite', g], ['printRear', new T.PlaneGeometry(320, 40).rotateY(Math.PI).translate(0, 26, -1.26)], ...rings]); }
+part('rear_screws', O, 0, [-158, -52, 146].flatMap(x => [8, 44].map(y => ['steel', at(screw(2.4, 1.4).rotateX(-Math.PI / 2), x, y, -107.1)] as Bit)));
+part('trim_bar', O, 0, [['frame', box(D.width - .6, 6.6, 4.4, 1.1, 0, 32.2, 10.4, 4)], ['felt', box(D.width - 2, 1.6, 2, .5, 0, 28.9, 12)]]);
 
 // --- Control deck, all authored flat then tilted by the part's own rotation -------------------------------------
 const tilt = D.deckTilt, C = D.deckCenter;
@@ -105,30 +106,36 @@ const onDeck = (u: number, v: number, h = 0): [number, number, number] => [C[0] 
   for (const k of KNOBS) s.holes.push(hole(3.8, k.u, k.v));
   for (const b of [...STEP_BUTTONS, PLAY_BUTTON]) s.holes.push(rrect(15.2, 9.2, 2, b.u, b.v, T.Path));
   for (const b of WAVE_BUTTONS) s.holes.push(rrect(15.2, 9.2, 2, b.u, b.v, T.Path));
-  part('deck_panel', onDeck(0, 0), tilt, [['ivory', plate(s, D.deckT, .5)]]);
+  for (const [u, v] of DECK_SCREWS) s.holes.push(hole(2.9, u, v));
+  const lamp = lathe([[0, .28], [.45, .22], [.66, 0], [.66, -.5], [0, -.5]], 10);
+  part('deck_panel', onDeck(0, 0), tilt, [['deck', plate(s, D.deckT, .55)], ...DECK_SCREWS.flatMap(([u, v]) => [['chip', at(new T.CylinderGeometry(3, 3, .3, 20), u, -1.7, v)], ['steel', at(screw(2.45, 1.4), u, -1.5, v)]] as Bit[]), ['pipe', mergeGeometries(KNOBS.flatMap(k => Array.from({ length: LAMPS }, (_, i) => at(lamp.clone(), k.u + Math.cos(lampAngle(i)) * lampRadius(k.r), 0, k.v + Math.sin(lampAngle(i)) * lampRadius(k.r)))))!]]);
   part('deck_print', onDeck(0, 0, .06), tilt, [['print', new T.PlaneGeometry(D.width - 6, D.deckDepth - 4).rotateX(-Math.PI / 2)]]); }
-{ const fr = rrect(D.screenW + 5.4, D.screenH + 5.4, 2.8); fr.holes.push(rrect(D.screenW + .4, D.screenH + .4, 1.6, 0, 0, T.Path));
-  part('display_glass', onDeck(D.screenU, D.screenV, .7), tilt, [['graphite', plate(fr, 2.4, .5)], ['glass', box(D.screenW + 2, .8, D.screenH + 2, .2, 0, -.9, 0, 1)]]);
+{ const fr = rrect(D.screenW + 12, D.screenH + 5.6, 3); fr.holes.push(rrect(D.screenW + .4, D.screenH + .4, 1.6, 0, 0, T.Path)); const tabs = [-1, 1].flatMap(a => [-1, 1].map(b => [a * 51.3, b * 22.4])); for (const [x, z] of tabs) fr.holes.push(hole(1.6, x, z));
+  part('display_glass', onDeck(D.screenU, D.screenV, 1.1), tilt, [['frame', plate(fr, 2, .35)], ...tabs.map(([x, z]) => ['steel', at(screw(1.5, .9), x, -1.2, z)] as Bit), ['glass', box(D.screenW + 2, .8, D.screenH + 2, .2, 0, -1, 0, 1)]]);
   part('screen', onDeck(D.screenU, D.screenV, -1.9), tilt, [['screen', new T.PlaneGeometry(D.screenW, D.screenH).rotateX(-Math.PI / 2)]]);
   part('display_module', onDeck(D.screenU, D.screenV, -2.2), tilt, [['chip', box(D.screenW + 3, 1.6, D.screenH + 3, .4, 0, -1, 0)], ['pcb', box(D.screenW + 5, 1.4, D.screenH + 5, .3, 0, -2.6, 0)], ['chip', box(14, 1.2, 5, .2, 12, -3.9, 4)], ['white', box(24, 1.6, 4, .3, -18, -4, 20)]]); }
 const flute = (r: number, n: number, d: number) => { const s = new T.Shape(); for (let i = 0; i < n * 8; i++) { const a = i / (n * 8) * Math.PI * 2, q = r - d * Math.pow(.5 + .5 * Math.cos(a * n), 3); i ? s.lineTo(Math.cos(a) * q, Math.sin(a) * q) : s.moveTo(q, 0); } s.closePath(); return s; };
-for (const k of KNOBS) { const r = k.r, big = r > 10, h = 13;
-  part(k.id, onDeck(k.u, k.v, .5), tilt, [
-    ['alu', lathe([[0, 0], [r + 1.1, 0], [r + 1.4, .4], [r + 1.4, 1.6], [r + .9, 2.1], [0, 2.1]], 48)],
-    ['graphite', plate(flute(r, big ? 26 : 20, .7), h - 2, .7, 1).translate(0, h, 0)],
-    [big ? 'rose' : 'graphite', lathe([[r - 1.6, h - .2], [r - 1.8, h + .3], [r - 2.4, h + .5], [0, h + .1]], 48)],
-    ['white', box(1.1, .7, r * .72, .3, 0, h + .3, -r * .52)], ['white', box(1.1, h - 4, .8, .3, 0, h / 2 + 1, -r + .15)]]); }
-for (const b of [...STEP_BUTTONS, PLAY_BUTTON]) part(b.id, onDeck(b.u, b.v, 0), tilt, [[b.id === 'play' || (b as any).i % 4 === 0 ? 'rose' : 'button', box(14.2, 4.6, 8.2, 1.4, 0, -.2, 0, 3)]]);
-for (const b of WAVE_BUTTONS) part(b.id, onDeck(b.u, b.v, 0), tilt, [['button', box(14.2, 4.6, 8.2, 1.4, 0, -.2, 0, 3)]]);
+const knurl = (r: number, n: number, d: number) => { const s = new T.Shape(); for (let i = 0; i < n * 4; i++) { const a = i / (n * 4) * Math.PI * 2, q = r - d * [1, .35, 0, .35][i % 4]; i ? s.lineTo(Math.cos(a) * q, Math.sin(a) * q) : s.moveTo(q, 0); } s.closePath(); return s; };
+for (const k of KNOBS) { const r = k.r, big = r > 10, h = 13.4, c = r - 1.9;
+  part(k.id, onDeck(k.u, k.v, .4), tilt, [
+    ['alu', lathe([[0, 0], [r + .9, 0], [r + 1.2, .3], [r + 1.2, 1.3], [r + .7, 1.8], [0, 1.8]], 56)],
+    ['knob', lathe([[0, 1.6], [r - .8, 1.6], [r - .8, 3.2], [0, 3.2]], 48)],
+    ['knob', plate(knurl(r, big ? 60 : 48, .5), 8, .5, 1).translate(0, 10.6, 0)],
+    ['knob', lathe([[0, 10], [r - .55, 10], [r - .3, 10.9], [r - .5, 12.2], [r - 1.3, h - .35], [c + .15, h - .2], [c + .05, h - .8], [0, h - .8]], 56)],
+    [big ? 'copperCap' : 'cap', lathe([[0, h - .9], [c - .15, h - .9], [c - .15, h - .1], [c - .45, h + .2], [c - 1.1, h + .12], [c * .5, h - .12], [0, h - .2]], 56)],
+    [big ? 'cap' : 'copperCap', box(1, .5, r * .5, .22, 0, h + .12, -r * .52)], ['white', box(.9, 8.2, .7, .3, 0, 6.6, -r + .12)]]); }
+const button = (body: Mat): Bit[] => [[body, box(14.2, 4.8, 8.2, 1.2, 0, -.1, 0, 4)], ['pipe', box(7.6, .7, 1.25, .3, 0, 2.2, -1.9, 2)]];
+for (const b of [...STEP_BUTTONS, PLAY_BUTTON]) part(b.id, onDeck(b.u, b.v, 0), tilt, button(b.id === 'play' || (b as any).i % 4 === 0 ? 'buttonAlt' : 'button'));
+for (const b of WAVE_BUTTONS) part(b.id, onDeck(b.u, b.v, 0), tilt, button('button'));
 
 // --- Control board ----------------------------------------------------------------------------------------------
 const H = -13.5;
-part('control_board', onDeck(0, -4, H), tilt, [['pcb', plate(rrect(318, 96, 3), 1.6, .2)], ['boardTop', new T.PlaneGeometry(316, 94).rotateX(-Math.PI / 2).translate(0, .05, 0)], ['chip', box(10, 1.4, 6, .2, -60, .7, 26)], ['chip', box(10, 1.4, 6, .2, 92, .7, 24)], ['white', box(26, 2.6, 5, .4, 60, -2.9, 38)]]);
-part('pots', onDeck(0, 0, H), tilt, KNOBS.flatMap(k => [['steel', box(13, 6.4, 13, .7, k.u, 3.3, k.v)], ['pcb', box(13.6, 1, 15.5, .2, k.u, .6, k.v)], ['alu', cyl(3, 17, k.u, 12, k.v, 20)]] as Bit[]));
-part('switches', onDeck(0, 0, H), tilt, [...STEP_BUTTONS, PLAY_BUTTON, ...WAVE_BUTTONS].flatMap(b => [['chip', box(7, 4, 7, .4, b.u, 2.1, b.v)], ['silicone', cyl(1.9, 7, b.u, 7, b.v, 16)]] as Bit[]));
-{ const pts = [[-20, 14.4], [-17.4, 15.4], [-16.6, 17.4], [-18, 19.4], [-20.4, 20.8], [-20.6, 22.4], [-19, 23.6]].map(([z, y]) => new T.Vector3(0, y, z)); const cv = new T.CatmullRomCurve3(pts), n = 24, pos: number[] = [];
-  for (let i = 0; i < n; i++) { const a = cv.getPoint(i / n), b = cv.getPoint((i + 1) / n), q = (p: T.Vector3, x: number) => [x, p.y, p.z]; const [A, B, C2, D2] = [q(a, 49), q(a, 71), q(b, 71), q(b, 49)]; pos.push(...A, ...B, ...C2, ...A, ...C2, ...D2, ...A, ...C2, ...B, ...A, ...D2, ...C2); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); part('ribbon', O, 0, [['white', g]]); }
+part('control_board', onDeck(0, -4, H), tilt, [['pcb', plate(rrect(318, 96, 3), 1.6, .2)], ['boardTop', new T.PlaneGeometry(316, 94).rotateX(-Math.PI / 2).translate(0, .05, 0)], ['chip', box(10, 1.4, 6, .2, -60, .7, 26)], ['chip', box(10, 1.4, 6, .2, 92, .7, 24)], ['white', box(26, 2.6, 5, .4, 60, -2.9, 38)], ...[-152, 0, 152].flatMap(x => [-44, 44].map(z => ['steel', at(screw(2.2, 1.3), x, .05, z)] as Bit)), ...KNOBS.flatMap(k => [-1, 1].map(q => ['chip', new T.BoxGeometry(1.6, .8, .9).translate(k.u + q * 10, .5, k.v + 6)] as Bit)), ...Array.from({ length: 24 }, (_, i) => ['steel', new T.BoxGeometry(.5, .5, 1.2).translate(48.5 + i, -1.5, 40.8)] as Bit)]);
+part('pots', onDeck(0, 0, H), tilt, KNOBS.flatMap(k => [['steel', box(13, 6.4, 13, .7, k.u, 3.3, k.v)], ['pcb', box(13.6, 1, 15.5, .2, k.u, .6, k.v)], ['alu', cyl(3, 17, k.u, 12, k.v, 28)], ['chrome', cyl(5.4, 1.9, k.u, 9.6, k.v, 6)], ['steel', cyl(6.2, .5, k.u, 8.5, k.v, 28)], ...[-4, 0, 4].map(x => ['steel', box(1.1, 3.4, .5, .1, k.u + x, .6, k.v + 8.2, 1)] as Bit)] as Bit[]));
+part('switches', onDeck(0, 0, H), tilt, [...STEP_BUTTONS, PLAY_BUTTON, ...WAVE_BUTTONS].flatMap(b => [['chip', box(7, 3.6, 7, .3, b.u, 1.9, b.v)], ['chrome', box(6.8, .3, 6.8, .1, b.u, 3.85, b.v, 1)], ['silicone', cyl(1.9, 7, b.u, 7, b.v, 18)], ...[-1, 1].flatMap(x => [-1, 1].map(z => ['steel', new T.BoxGeometry(1.4, .3, .8).translate(b.u + x * 4.1, .3, b.v + z * 2.4)] as Bit))] as Bit[]));
+{ const pts = [[-20, 14.4], [-17.4, 15.4], [-16.6, 17.4], [-18, 19.4], [-20.4, 20.8], [-20.6, 22.4], [-19, 23.6]].map(([z, y]) => new T.Vector3(0, y, z)); const wires: Bit[] = [];
+  for (let i = 0; i < 24; i++) wires.push([i ? 'cable' : 'copper', new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(48.5 + i, p.y, p.z))), 22, .52, 6).toNonIndexed()]);
+  part('ribbon', O, 0, [...wires, ['chip', box(28, 3, 4.6, .4, 60, 23.4, -19)]]); }
 
 // --- Keybed -----------------------------------------------------------------------------------------------------
 part('key_frame', O, 0, [['steel', plate((() => { const s = rrect(326, 92, 3, 0, 54); for (let i = 0; i < 9; i++) s.holes.push(rrect(26, 26, 4, -140 + i * 35, 36, T.Path)); return s; })(), 1.5, .3).translate(0, 7.5, 0)], ['steel', cyl(1.6, 328, 0, 0, 0, 16).rotateZ(Math.PI / 2).translate(0, 15, 4)], ['steel', box(328, 8, 1.6, .4, 0, 10.6, 8)]]);
@@ -137,7 +144,7 @@ part('contact_domes', O, 0, [['silicone', plate(rrect(320, 24, 2, 0, 71), 1, .2)
 const blacks = KEYS.filter(k => k.black);
 for (const k of KEYS) { const p: [number, number, number] = [k.x, D.keyPivotY, D.keyPivotZ];
   if (k.black) { const z0 = 13.6, z1 = D.blackFrontZ; const prof = roundPoly([[z0, 20.5], [z1, 20.5], [z1, 29], [z1 - 5, D.blackTop - .4], [z0, D.blackTop]], 2.2);
-    const g = new T.ExtrudeGeometry(prof, { depth: D.blackW - 2.4, bevelEnabled: true, bevelSize: 1.2, bevelOffset: -1.2, bevelThickness: 1.2, bevelSegments: 3, curveSegments: 5 }).translate(0, 0, 1.2).rotateY(-Math.PI / 2).translate(D.blackW / 2, 0, 0);
+    const g = new T.ExtrudeGeometry(prof, { depth: D.blackW - 2.6, bevelEnabled: true, bevelSize: 1.3, bevelOffset: -1.3, bevelThickness: 1.3, bevelSegments: 5, curveSegments: 7 }).translate(0, 0, 1.3).rotateY(-Math.PI / 2).translate(D.blackW / 2, 0, 0);
     part(k.id, p, 0, [['keyBlack', toCreasedNormals(g, .6).translate(0, -p[1], -p[2])], ['keyBlack', box(7, 5, 16, .5, 0, 23.4 - p[1], 7 - p[2])]]);
   } else { const w = (D.whitePitch - D.whiteGap) / 2; let l = -w, r = w; const cut = D.blackW / 2 + .9, zc = D.blackFrontZ + 1.3;
     for (const b of blacks) { const d = b.x - k.x; if (d < 0 && d > -20) l = Math.max(l, d + cut); if (d > 0 && d < 20) r = Math.min(r, d - cut); }
@@ -148,7 +155,7 @@ for (const k of KEYS) { const p: [number, number, number] = [k.x, D.keyPivotY, D
 const Y = 12.8, ic = (w: number, d: number, h: number, x: number, z: number, pins = 0): Bit[] => { const b: Bit[] = [['chip', box(w, h, d, .3, x, Y + h / 2 + .3, z, 1)]];
   for (let i = 0; i < pins; i++) for (const s of [-1, 1]) { const o = (i - (pins - 1) / 2) * (w - 1.2) / pins; b.push(['steel', new T.BoxGeometry(.45, .3, 1.6).translate(x + o, Y + .25, z + s * (d / 2 + .6))]); if (w === d) b.push(['steel', new T.BoxGeometry(1.6, .3, .45).translate(x + s * (w / 2 + .6), Y + .25, z + o)]); } b.push(['white', cyl(.5, .1, x - w / 2 + 1.6, Y + h + .32, z + d / 2 - 1.6, 10)]); return b; };
 { const s = rrect(230, 84, 3, 50, -58); for (const x of [-60, 50, 160]) for (const z of [-96, -20]) s.holes.push(hole(1.6, x, z));
-  part('main_board', O, 0, [['pcb', plate(s, 1.6, .2).translate(0, Y, 0)], ['boardTop', new T.PlaneGeometry(228, 82).rotateX(-Math.PI / 2).translate(50, Y + .05, -58)], ['white', box(26, 2.4, 5, .4, 60, Y + 1.2, -21)]]); }
+  part('main_board', O, 0, [...[-60, 50, 160].flatMap(x => [-96, -20].map(z => ['steel', at(screw(2.3, 1.4), x, Y + .05, z)] as Bit)), ['pcb', plate(s, 1.6, .2).translate(0, Y, 0)], ['boardTop', new T.PlaneGeometry(228, 82).rotateX(-Math.PI / 2).translate(50, Y + .05, -58)], ['white', box(26, 2.4, 5, .4, 60, Y + 1.2, -21)]]); }
 part('soc', O, 0, [...ic(18, 18, 1.5, 34, -52, 16)]);
 part('memory', O, 0, [...ic(11, 8, 1.2, 62, -46, 9), ...ic(8, 6, 1.4, 62, -60, 4)]);
 part('crystal', O, 0, [['steel', box(10, 3.4, 4.4, 1.6, 12, Y + 1.9, -40, 3)]]);
@@ -157,12 +164,12 @@ part('opamps', O, 0, [...ic(8, 5, 1.6, 124, -72, 4), ...ic(8, 5, 1.6, 124, -58, 
 { const bits: Bit[] = [['chip', at(new T.TorusGeometry(5.6, 2.7, 12, 32).rotateX(Math.PI / 2), -36, Y + 3, -76)]];
   for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; bits.push(['copper', new T.TorusGeometry(3.05, .58, 8, 16).translate(5.6, 0, 0).rotateY(a).translate(-36, Y + 3.2, -76)]); }
   bits.push(...ic(6, 6, 1.1, -16, -78, 5), ...ic(5, 4, 1.1, -16, -66, 3)); part('power', O, 0, bits); }
-part('capacitors', O, 0, [...([[-54, -62], [-42, -58], [-30, -58]] as const).flatMap(([x, z]) => [['alu', at(lathe([[0, 8.6], [3.6, 8.6], [4.2, 8.1], [4.2, 1.4], [3.9, 1.1], [4.2, .8], [4.2, 0], [0, 0]], 28), x, Y, z)], ['chip', box(9, 1, 9, .3, x, Y + .5, z)]] as Bit[]), ...[140, 146.5, 153].map(x => ['silicone', box(4.6, 7, 11, .8, x, Y + 3.6, -62)] as Bit)]);
+part('capacitors', O, 0, [...([[-54, -62], [-42, -58], [-30, -58]] as const).flatMap(([x, z]) => [['blue', at(lathe([[3.4, 8.7], [3.6, 8.6], [4.2, 8.1], [4.2, 1.4], [3.9, 1.1], [4.2, .8], [4.2, 0], [3.4, 0]], 28), x, Y, z)], ['alu', at(lathe([[0, 8.45], [3.5, 8.45], [3.5, 7], [0, 7]], 28), x, Y, z)], ...[0, 1, 2].map(i => ['chip', new T.BoxGeometry(6, .08, .35).rotateY(i * Math.PI / 3 + .3).translate(x, Y + 8.47, z)] as Bit), ['chip', box(9, 1, 9, .3, x, Y + .5, z)]] as Bit[]), ...[140, 146.5, 153].map(x => ['film', box(4.6, 7, 11, .8, x, Y + 3.6, -62, 3)] as Bit)]);
 { let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; const a: G[] = [], b: G[] = [];
   for (const [cx, cz, n, rw, rd] of [[34, -52, 26, 17, 15], [62, -53, 10, 12, 13], [96, -66, 16, 11, 11], [124, -65, 14, 11, 13], [-16, -72, 12, 11, 12], [140, -36, 14, 14, 9], [-30, -34, 16, 22, 8]]) for (let i = 0; i < n; i++) { const side = i % 4, t = Math.floor(i / 4) / (n / 4) * 2 - .8; const x = cx + (side < 2 ? t * rw : (side === 2 ? -rw : rw)), z = cz + (side < 2 ? (side ? -rd : rd) : t * rd); const r = side < 2 || rnd() < .2; a.push(new T.BoxGeometry(r ? 1 : 1.2, .9, r ? 1.2 : 1).translate(x, Y + .5, z)); for (const s of [-1, 1]) b.push(new T.BoxGeometry(r ? 1 : .4, .92, r ? .4 : 1).translate(x + (r ? 0 : s * .75), Y + .5, z + (r ? s * .75 : 0))); }
-  part('passives', O, 0, [['silicone', mergeGeometries(a)!], ['steel', mergeGeometries(b)!]]); }
-part('jacks', O, 0, [...JX.flatMap(j => { const big = j.r > 5; return [['chip', box(big ? 17 : 11, big ? 13 : 9, big ? 24 : 15, .8, j.x, 19.4, big ? -91 : -95.5)], ['steel', at(lathe([[j.r - 1.4, 0], [j.r - .3, 0], [j.r - .3, 4.6], [j.r - 1.4, 4.6], [j.r - 1.4, 0]], 24).rotateX(-Math.PI / 2), j.x, 19, -103)]] as Bit[]; }), ['steel', box(9, 3.4, 9, 1.4, -8, 17, -102.6, 3)], ['chip', box(9, 3, 7, .4, -8, 14.2, -98)]]);
-part('speaker', [-115, 3.2, -58], 0, [['steel', lathe([[33, 0], [33.5, .4], [33.5, 2], [31, 2.6], [22, 11], [22, 12], [0, 12]], 48)], ['cone', lathe([[31, 1.4], [28, .6], [25, 1.2], [9, 7], [0, 5]], 40)], ['chip', lathe([[0, 19], [19, 19], [20, 18.2], [20, 12], [0, 12]], 40)], ['copper', lathe([[14.4, 12.2], [21.3, 12.2], [21.3, 14.6], [14.4, 14.6]], 40)]]);
+  part('passives', O, 0, [['chip', mergeGeometries(a)!], ['steel', mergeGeometries(b)!]]); }
+part('jacks', O, 0, [...JX.flatMap(j => { const big = j.r > 5; return [['chip', box(big ? 17 : 11, big ? 13 : 9, big ? 24 : 15, .8, j.x, 19.4, big ? -91 : -95.5)], ['steel', at(lathe([[j.r - 1.4, 0], [j.r - .3, 0], [j.r - .3, 4.6], [j.r - 1.4, 4.6], [j.r - 1.4, 0]], 24).rotateX(-Math.PI / 2), j.x, 19, -103)]] as Bit[]; }), ['steel', box(9, 3.4, 9, 1.4, USB_X, 17, -102.6, 3)], ['chip', box(9, 3, 7, .4, USB_X, 14.2, -98)]]);
+part('speaker', [-115, 3.2, -58], 0, [['steel', lathe([[33, 0], [33.5, .4], [33.5, 2], [31, 2.6], [22, 11], [22, 12], [0, 12]], 48)], ['cone', lathe([[31.4, 1.6], [30.6, .5], [29, .1], [27.4, .6], [26.6, 1.6], [22, 3], [16, 4.8], [9, 7], [8.8, 6.6], [6, 5.3], [0, 4.6]], 56)], ...[0, 1, 2, 3].map(i => ['steel', at(screw(1.9, 1.2).rotateX(Math.PI), Math.cos(i * Math.PI / 2 + .785) * 32.3, -.02, Math.sin(i * Math.PI / 2 + .785) * 32.3)] as Bit), ...Array.from({ length: 6 }, (_, i) => ['steel', box(2.4, 1, 13, .3, 0, 0, 0, 1).rotateX(.7).translate(0, 7.2, 27).rotateY(i * Math.PI / 3)] as Bit), ['chip', lathe([[0, 19], [19, 19], [20, 18.2], [20, 12], [0, 12]], 40)], ['copper', lathe([[14.4, 12.2], [21.3, 12.2], [21.3, 14.6], [14.4, 14.6]], 40)]]);
 
 for (const id in PARTS) if (!root.getObjectByName(id)) throw new Error('Part never built: ' + id);
 const raw = await new Promise<ArrayBuffer>((ok, no) => new GLTFExporter().parse(root, r => ok(r as ArrayBuffer), no, { binary: true, onlyVisible: false }));
@@ -173,3 +180,5 @@ await doc.transform(weld(), dedup(), prune({ keepAttributes: true, keepLeaves: t
 const out = await io.writeBinary(doc); mkdirSync('public/models', { recursive: true }); writeFileSync('public/models/sonora-01.glb', out);
 console.log(`${Object.keys(PARTS).length} parts, ${root.children.reduce((n, c) => n + c.children.length, 0)} meshes, ${Math.round(tris)} triangles, ${(out.length / 1024).toFixed(0)} KB (raw ${(raw.byteLength / 1048576).toFixed(1)} MB)`);
 const names = doc.getRoot().listNodes().map(n => n.getName()); for (const id in PARTS) if (!names.includes(id)) throw new Error('Lost in export: ' + id);
+// Triangles of the assembled instrument, for tools/bake-ao.py.
+mkdirSync('projects/sonora-01/tools/out', { recursive: true }); writeFileSync('projects/sonora-01/tools/out/solid.f32', Buffer.concat(solid.map(a => Buffer.from(a.buffer, a.byteOffset, a.byteLength))));
